@@ -6,85 +6,302 @@
   <title>Лабораторная №5 — Введение в Vue</title>
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
   <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #182c29;
+      background: #f1f5f3;
+      line-height: 1.5;
+    }
     body {
-      font-family: sans-serif;
-      background: #f5f5f5;
       margin: 0;
-      padding: 20px;
+      padding: clamp(16px, 5vw, 56px) 16px;
+    }
+    #app {
+      max-width: 760px;
+      margin: 0 auto;
     }
     h1 {
-      text-align: center;
+      margin: 0 0 24px;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      line-height: 1.15;
+    }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.4rem;
     }
     .tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      justify-content: center;
-      margin-bottom: 20px;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    button, input {
+      box-sizing: border-box;
+      font: inherit;
+      border-radius: 8px;
+      padding: 8px 12px;
     }
     button {
-      padding: 10px 15px;
-      border: none;
-      background: #ddd;
-      border-radius: 5px;
+      border: 1px solid transparent;
+      background: #e1ece7;
+      color: #164437;
       cursor: pointer;
     }
-    button.active {
-      background: #42b883;
-      color: white;
+    button:hover {
+      border-color: #177153;
+    }
+    button.active, .action {
+      background: #166448;
+      color: #fff;
     }
     .task {
-      background: white;
-      border-radius: 10px;
-      padding: 20px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      padding: clamp(16px, 4vw, 28px);
+      border: 1px solid #d3e0db;
+      border-radius: 14px;
+      background: #fff;
     }
-    input, button {
-      margin-top: 8px;
-      padding: 6px;
+    input {
+      display: block;
+      width: 100%;
+      max-width: 22rem;
+      margin: 4px 0 12px;
+      border: 1px solid #6c8079;
+      color: inherit;
     }
-    ul {
-      padding-left: 20px;
+    :focus-visible {
+      outline: 2px solid #166448;
+      outline-offset: 3px;
+    }
+    p, li {
+      overflow-wrap: anywhere;
+    }
+    ol, ul {
+      padding-left: 24px;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px 14px;
+    }
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    time {
+      font-size: 1.6rem;
+      font-variant-numeric: tabular-nums;
+    }
+    [v-cloak] {
+      display: none;
     }
   </style>
 </head>
 <body>
-<div id="app">
+<noscript>Для выполнения заданий включите JavaScript.</noscript>
+<main id="app" v-cloak>
   <h1>Лабораторная №5 — Введение в Vue</h1>
 
-  <div class="tabs">
+  <nav class="tabs" aria-label="Задания лабораторной работы">
     <button
-            v-for="(tab, i) in tabs"
-            :key="i"
-            :class="{ active: currentTab === i }"
-            @click="currentTab = i"
+      v-for="(tab, i) in tabs"
+      :key="tab.title"
+      type="button"
+      :class="{ active: currentTab === i }"
+      :aria-current="currentTab === i ? 'true' : null"
+      aria-controls="task"
+      @click="currentTab = i"
     >
-      Задание {{ i + 1 }}
+      {{ i + 1 }}. {{ tab.title }}
     </button>
-  </div>
+  </nav>
 
-  <div class="task">
-    <component :is="tabs[currentTab]"></component>
+  <div class="task" id="task">
+    <component :is="tabs[currentTab].component"></component>
   </div>
-</div>
+</main>
 
 <script>
-  const { createApp, ref, defineComponent} = Vue
+  const { createApp, defineComponent, ref, computed, watch, onMounted, onUnmounted } = Vue
 
-  // --- ЗАДАНИЕ 1 ---
   const Task1 = defineComponent({
-    // ...
+    data() {
+      return { name: 'Владислав' }
+    },
+    template: `
+      <section aria-labelledby="greeting-title">
+        <h2 id="greeting-title">1. Привет, Vue!</h2>
+        <label for="greeting-name">Ваше имя</label>
+        <input id="greeting-name" v-model.trim="name" type="text">
+        <p>Привет, {{ name || 'гость' }}!</p>
+      </section>
+    `
   })
 
-  // --- ЗАДАНИЕ 2 ---
   const Task2 = defineComponent({
-    // ...
+    setup() {
+      const count = ref(0)
+      return { count }
+    },
+    template: `
+      <section aria-labelledby="counter-title">
+        <h2 id="counter-title">2. Реактивный счётчик</h2>
+        <p>Значение счётчика: <output>{{ count }}</output></p>
+        <button class="action" type="button" @click="count++">Увеличить на 1</button>
+      </section>
+    `
+  })
+
+  const Task3 = defineComponent({
+    setup() {
+      const isVisible = ref(false)
+      return { isVisible }
+    },
+    template: `
+      <section aria-labelledby="description-title">
+        <h2 id="description-title">3. Условный рендеринг</h2>
+        <button
+          class="action"
+          type="button"
+          :aria-expanded="isVisible"
+          aria-controls="description"
+          @click="isVisible = !isVisible"
+        >
+          {{ isVisible ? 'Скрыть описание' : 'Показать описание' }}
+        </button>
+        <p v-show="isVisible" id="description">
+          Vue управляет видимостью этого текста через директиву v-show.
+        </p>
+      </section>
+    `
+  })
+
+  const Task4 = defineComponent({
+    setup() {
+      const tasks = ref([
+        { id: 'template', title: 'Изучить шаблон проекта' },
+        { id: 'components', title: 'Написать компоненты Vue' },
+        { id: 'checks', title: 'Проверить страницу в браузере' }
+      ])
+      return { tasks }
+    },
+    template: `
+      <section aria-labelledby="list-title">
+        <h2 id="list-title">4. Список элементов</h2>
+        <ol>
+          <li v-for="task in tasks" :key="task.id">{{ task.title }}</li>
+        </ol>
+      </section>
+    `
+  })
+
+  const Task5 = defineComponent({
+    setup() {
+      const name = ref('')
+      const age = ref('')
+      const people = ref([])
+      let nextId = 1
+
+      function addPerson() {
+        if (!name.value || !Number.isInteger(age.value) || age.value < 0) return
+
+        people.value.push({ id: nextId++, name: name.value, age: age.value })
+        name.value = ''
+        age.value = ''
+      }
+
+      return { name, age, people, addPerson }
+    },
+    template: `
+      <section aria-labelledby="form-title">
+        <h2 id="form-title">5. Мини-форма</h2>
+        <form @submit.prevent="addPerson">
+          <label for="person-name">Имя</label>
+          <input id="person-name" v-model.trim="name" type="text" required>
+          <label for="person-age">Возраст</label>
+          <input id="person-age" v-model.number="age" type="number" min="0" step="1" required>
+          <button class="action" type="submit">Добавить</button>
+        </form>
+        <ul v-if="people.length" aria-label="Добавленные записи">
+          <li v-for="person in people" :key="person.id">
+            {{ person.name }} (возраст: {{ person.age }})
+          </li>
+        </ul>
+      </section>
+    `
+  })
+
+  const Task6 = defineComponent({
+    setup() {
+      const number = ref(2)
+      const square = computed(() => number.value === '' ? '—' : number.value ** 2)
+      const cube = computed(() => number.value === '' ? '—' : number.value ** 3)
+      return { number, square, cube }
+    },
+    template: `
+      <section aria-labelledby="powers-title">
+        <h2 id="powers-title">6. Вычисляемые свойства</h2>
+        <label for="base-number">Введите число</label>
+        <input id="base-number" v-model.number="number" type="number" step="any">
+        <dl>
+          <dt>Число</dt><dd>{{ number === '' ? '—' : number }}</dd>
+          <dt>Квадрат</dt><dd>{{ square }}</dd>
+          <dt>Куб</dt><dd>{{ cube }}</dd>
+        </dl>
+      </section>
+    `
+  })
+
+  const Task7 = defineComponent({
+    setup() {
+      const now = ref(new Date())
+      const formatter = new Intl.DateTimeFormat('ru-RU', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+      })
+      const time = computed(() => formatter.format(now.value))
+      const greeting = computed(() => {
+        const hour = now.value.getHours()
+        if (hour < 5 || hour >= 23) return 'Доброй ночи'
+        if (hour < 12) return 'Доброе утро'
+        if (hour < 18) return 'Добрый день'
+        return 'Добрый вечер'
+      })
+      let timerId
+
+      watch(now, (value) => {
+        console.log('Время обновилось:', formatter.format(value))
+      })
+
+      onMounted(() => {
+        timerId = window.setInterval(() => {
+          now.value = new Date()
+        }, 1000)
+      })
+
+      onUnmounted(() => window.clearInterval(timerId))
+
+      return { time, greeting }
+    },
+    template: `
+      <section aria-labelledby="clock-title">
+        <h2 id="clock-title">7. Watch и жизненный цикл</h2>
+        <p>{{ greeting }}!</p>
+        <p>Местное время: <time :datetime="time">{{ time }}</time></p>
+      </section>
+    `
   })
 
   createApp({
     setup() {
       const currentTab = ref(0)
-      const tabs = [Task1, Task2, ...]
+      const tabs = [
+        { title: 'Приветствие', component: Task1 },
+        { title: 'Счётчик', component: Task2 },
+        { title: 'Описание', component: Task3 },
+        { title: 'Список', component: Task4 },
+        { title: 'Мини-форма', component: Task5 },
+        { title: 'Квадрат и куб', component: Task6 },
+        { title: 'Часы', component: Task7 }
+      ]
       return { currentTab, tabs }
     }
   }).mount('#app')
